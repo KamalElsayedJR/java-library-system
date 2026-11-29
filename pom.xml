@@ -13,9 +13,9 @@
 
   <groupId>com.flairs</groupId>
   <artifactId>library-api</artifactId>
-  <version>0.0.1-SNAPSHOT</version>
+  <version>1.0.0</version>
   <name>library-api</name>
-  <description>Session 13 Lab (starter): write the slice tests, the integration tests, the coverage gate and the CI workflow</description>
+  <description>Session 14 Lab starter: add a Redis cache, loan events on RabbitMQ, Actuator and a Docker image</description>
 
   <properties>
     <java.version>25</java.version>
@@ -60,6 +60,23 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
     </dependency>
+    <!-- NEW in Session 14: health and info endpoints, a Redis cache and loan events on RabbitMQ -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-cache</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-redis</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-amqp</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.springdoc</groupId>
       <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
@@ -96,6 +113,11 @@
       <artifactId>testcontainers-postgresql</artifactId>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>org.testcontainers</groupId>
+      <artifactId>testcontainers-rabbitmq</artifactId>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>
@@ -103,6 +125,12 @@
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
+        <executions>
+          <!-- NEW in Session 14: build-info.properties, shown by /actuator/info -->
+          <execution>
+            <goals><goal>build-info</goal></goals>
+          </execution>
+        </executions>
       </plugin>
       <!-- NEW in Session 13: *Test classes run in "mvn test" (surefire), *IT classes in "mvn verify" (failsafe) -->
       <plugin>

@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,12 +37,13 @@ class LoanReturnTest {
     @Mock LoanRepository loans;
     @Mock BookRepository books;
     @Mock MemberRepository members;
+    @Mock ApplicationEventPublisher events;      // NEW in Session 14
 
     LoanService service;
 
     @BeforeEach
     void setUp() {
-        service = new LoanService(loans, books, members, new LibraryProperties(3, 14), Clock.systemUTC());
+        service = new LoanService(loans, books, members, new LibraryProperties(3, 14), Clock.systemUTC(), events);
         Member omar = new Member("Omar", "omar@example.com", "hash");
         ReflectionTestUtils.setField(omar, "id", 2L);
         Loan loan = new Loan(new Book("Dune", "9780441013593", 1965, 1, new Author("Frank Herbert")),

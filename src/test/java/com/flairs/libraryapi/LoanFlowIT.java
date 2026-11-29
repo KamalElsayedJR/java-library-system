@@ -7,7 +7,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -28,34 +27,31 @@ class LoanFlowIT {
     // TODO 8
     @Test
     void aMemberBorrowsAndReturnsABook() throws Exception {
-        String token = login("sara@example.com");
-        // Borrow book 1 as sara
-        mvc.perform(post("/api/loans").header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"bookId\": 1}"))
-            .andExpect(status().isCreated());
-        // Read the id with JsonPath
-        String body = mvc.perform(patch("/api/loans/1/return").header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON))
-            .andExpect(status().isOk())
-            .andReturn().getResponse().getContentAsString();
-        Long loanId = Long.valueOf(JsonPath.read(body, "$.id").toString());
-        // Second return should fail with 409
-        mvc.perform(patch("/api/loans/" + loanId + "/return").header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON))
-            .andExpect(status().isConflict());
+        String sara = login("sara@example.com");
+
+        String body = mvc.perform(post("/api/loans").header("Authorization", "Bearer " + sara)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"bookId\": 1}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.memberId").value(1))
+                .andExpect(jsonPath("$.bookTitle").value("1984"))
+                .andReturn().getResponse().getContentAsString();
+        Integer loanId = JsonPath.read(body, "$.id");
+
+        mvc.perform(patch("/api/loans/" + loanId + "/return").header("Authorization", "Bearer " + sara))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.returnedAt").exists());
+        mvc.perform(patch("/api/loans/" + loanId + "/return").header("Authorization", "Bearer " + sara))
+                .andExpect(status().isConflict());
     }
 
     // TODO 9
     @Test
     void theLastCopyIsAlreadyOut() throws Exception {
-        String token = login("sara@example.com");
-        // Sara already borrowed Animal Farm (book 2), which has only 1 copy
-        mvc.perform(post("/api/loans").header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"bookId\": 2}"))
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.detail").value("No copies of 'Animal Farm' are available"));
+        // "Animal Farm" has 1 copy and Sara has it (seed data)
+        mvc.perform(post("/api/loans").header("Authorization", "Bearer " + login("omar@example.com"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"bookId\": 2}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("No copies of 'Animal Farm' are available"));
     }
 
     @Test

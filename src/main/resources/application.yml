@@ -15,6 +15,38 @@ spring:
   docker:
     compose:
       lifecycle-management: start-only
+  # NEW in Session 14: Redis on 6380 and RabbitMQ on 5673, so they can run next to the Task API's
+  data:
+    redis:
+      port: 6380
+  rabbitmq:
+    port: 5673
+  cache:
+    cache-names: books
+    redis:
+      host: localhost
+      port: 6380
+      time-to-live: 10m
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+      roles: LIBRARIAN
+      probes:
+        enabled: true
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: Library API
+    description: Library management service for books, members, and loans
 
 library:
   max-active-loans: 3          # a member may borrow at most 3 books at a time
@@ -36,3 +68,20 @@ logging:
     com.flairs: DEBUG
     org.hibernate.SQL: DEBUG
     org.springframework.security: INFO     # set to DEBUG to see why a request got 401 or 403
+
+---
+# The profile the Docker image runs with (see compose.app.yaml)
+spring:
+  config:
+    activate:
+      on-profile: prod
+  docker:
+    compose:
+      enabled: false
+app:
+  jwt:
+    secret: ${JWT_SECRET}            # no default in prod: the app does not start without it
+logging:
+  level:
+    com.flairs: INFO
+    org.hibernate.SQL: WARN

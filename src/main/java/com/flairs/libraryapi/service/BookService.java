@@ -1,5 +1,6 @@
 package com.flairs.libraryapi.service;
 
+import com.flairs.libraryapi.config.CacheConfig;
 import com.flairs.libraryapi.dto.BookResponse;
 import com.flairs.libraryapi.dto.CreateBookRequest;
 import com.flairs.libraryapi.dto.Mapper;
@@ -11,6 +12,8 @@ import com.flairs.libraryapi.model.Book;
 import com.flairs.libraryapi.repository.AuthorRepository;
 import com.flairs.libraryapi.repository.BookRepository;
 import com.flairs.libraryapi.repository.LoanRepository;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +36,7 @@ public class BookService {
         return PageResponse.of(books.search(author, pageable), Mapper::toResponse);
     }
 
+    @Cacheable(value = CacheConfig.BOOKS)
     public BookResponse findById(Long id) {
         return Mapper.toResponse(load(id));
     }
@@ -49,6 +53,7 @@ public class BookService {
     }
 
     @Transactional
+    @CacheEvict(value = CacheConfig.BOOKS, key = "#id")
     public BookResponse update(Long id, CreateBookRequest request) {
         Book book = load(id);
         if (books.existsByIsbnAndIdNot(request.isbn(), id)) {
@@ -66,6 +71,7 @@ public class BookService {
     }
 
     @Transactional
+    @CacheEvict(value = CacheConfig.BOOKS, key = "#id")
     public void delete(Long id) {
         Book book = load(id);
         if (loans.countByBookIdAndReturnedAtIsNull(id) > 0) {

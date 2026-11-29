@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.flairs.libraryapi.TestcontainersConfiguration;
 import com.flairs.libraryapi.model.Book;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -29,10 +28,10 @@ class BookRepositoryTest {
     // TODO 6
     @Test
     void searchByAuthorIgnoresCase() {
-        var result = books.search("ORWELL", PageRequest.of(0, 10, Sort.by("year")));
-        assertThat(result.getTotalElements()).isEqualTo(2);
-        assertThat(result.getContent()).extracting(Book::getTitle)
-            .containsExactly("Animal Farm", "1984");
+        var page = books.search("ORWELL", PageRequest.of(0, 10, Sort.by("year")));
+
+        assertThat(page.getTotalElements()).isEqualTo(2);
+        assertThat(page.getContent()).extracting(Book::getTitle).containsExactly("Animal Farm", "1984");
     }
 
     @Test
@@ -43,9 +42,9 @@ class BookRepositoryTest {
     // TODO 7
     @Test
     void theDatabaseRejectsADuplicateIsbn() {
-        var author = authors.findById(1L)
-                .orElseThrow(() -> new IllegalStateException("Author 1 not found"));
-        assertThatThrownBy(() -> books.saveAndFlush(new Book("Test Book", "9780451524935", 2020, 1, author)))
+        var orwell = authors.findById(1L).orElseThrow();
+
+        assertThatThrownBy(() -> books.saveAndFlush(new Book("1984 (copy)", "9780451524935", 1949, 1, orwell)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

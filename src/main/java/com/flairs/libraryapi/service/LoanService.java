@@ -14,10 +14,13 @@ import com.flairs.libraryapi.repository.BookRepository;
 import com.flairs.libraryapi.repository.LoanRepository;
 import com.flairs.libraryapi.repository.MemberRepository;
 import com.flairs.libraryapi.security.CurrentMember;
+import com.flairs.libraryapi.events.LoanEvent;
+import com.flairs.libraryapi.events.LoanEvent.Type;
 import java.time.Clock;
 import java.time.LocalDate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,14 +36,16 @@ public class LoanService {
     private final MemberRepository members;
     private final LibraryProperties props;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     public LoanService(LoanRepository loans, BookRepository books, MemberRepository members,
-                       LibraryProperties props, Clock clock) {
+                       LibraryProperties props, Clock clock, ApplicationEventPublisher events) {
         this.loans = loans;
         this.books = books;
         this.members = members;
         this.props = props;
         this.clock = clock;
+        this.events = events;
     }
 
     // Three reads and one insert in ONE transaction: all or nothing.
@@ -65,6 +70,7 @@ public class LoanService {
         LocalDate due = LocalDate.now(clock).plusDays(props.loanDays());
         Loan loan = loans.save(new Loan(book, member, due));
         log.info("Member {} borrowed book {} until {}", member.getId(), book.getId(), due);
+        events.publishEvent(LoanEvent.of(Type.BORROWED, loan, clock));
         return Mapper.toResponse(loan);
     }
 
@@ -79,6 +85,7 @@ public class LoanService {
         }
         loan.markReturned();
         log.info("Loan {} returned", loanId);
+        events.publishEvent(LoanEvent.of(Type.RETURNED, loan, clock));
         return Mapper.toResponse(loan);
     }
 

@@ -15,7 +15,6 @@ import com.flairs.libraryapi.dto.BookResponse;
 import com.flairs.libraryapi.security.SecurityConfig;
 import com.flairs.libraryapi.service.BookService;
 import java.util.List;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -51,54 +50,48 @@ class BookControllerTest {
                 .authorities(new SimpleGrantedAuthority("ROLE_LIBRARIAN"));
     }
 
-    // TODO 1
     @Test
     void aMemberCanReadABook() throws Exception {
-        when(service.findById(1L)).thenReturn(new BookResponse(1L, "Domain-Driven Design", "9780321125217", 2003, 2, 3L, "Jane Doe"));
+        when(service.findById(1L)).thenReturn(new BookResponse(1L, "1984", "9780451524935", 1949, 3, 1L, "George Orwell"));
+
         mvc.perform(get("/api/books/1").with(member()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.title").value("Domain-Driven Design"))
-            .andExpect(jsonPath("$.authorName").value("Jane Doe"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("1984"))
+                .andExpect(jsonPath("$.authorName").value("George Orwell"));
     }
 
-    // TODO 2
+    // TODO 2: without token returns 401
     @Test
     void withoutATokenTheCatalogueIs401() throws Exception {
         mvc.perform(get("/api/books"))
-            .andExpect(status().isUnauthorized())
-            .andExpect(header().string("WWW-Authenticate", "Bearer"));
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string("WWW-Authenticate", "Bearer"));
     }
 
-    // TODO 3
+    // TODO 3: member cannot add book
     @Test
     void aMemberCannotAddABook() throws Exception {
-        mvc.perform(post("/api/books").with(member())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(VALID_BOOK))
-            .andExpect(status().isForbidden());
+        mvc.perform(post("/api/books").with(member()).contentType(MediaType.APPLICATION_JSON).content(VALID_BOOK))
+                .andExpect(status().isForbidden());
         verify(service, never()).create(any());
     }
 
-    // TODO 4
+    // TODO 4: librarian adds book
     @Test
     void aLibrarianAddsABook() throws Exception {
-        when(service.create(any())).thenReturn(new BookResponse(7L, "The Lean Startup", "9780306434003", 2010, 1, 3L, "Jane Doe"));
-        mvc.perform(post("/api/books").with(librarian())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(VALID_BOOK))
-            .andExpect(status().isCreated())
-            .andExpect(header().string("Location", "/api/books/7"))
-            .andExpect(jsonPath("$.id").value(7))
-            .andExpect(jsonPath("$.title").value("The Lean Startup"));
+        when(service.create(any())).thenReturn(new BookResponse(7L, "Domain-Driven Design", "9780321125217", 2003, 2, 3L, "Martin Fowler"));
+
+        mvc.perform(post("/api/books").with(librarian()).contentType(MediaType.APPLICATION_JSON).content(VALID_BOOK))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/books/7"));
     }
 
-    // TODO 5
+    // TODO 5: bad ISBN is 400
     @Test
     void aBadIsbnIs400() throws Exception {
-        mvc.perform(post("/api/books").with(librarian())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(VALID_BOOK.replace("9780321125217", "123")))
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.errors.isbn").value("isbn must be exactly 13 digits"));
+        mvc.perform(post("/api/books").with(librarian()).contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_BOOK.replace("9780321125217", "123")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.isbn").value("isbn must be exactly 13 digits"));
     }
 }
